@@ -17,36 +17,44 @@ and usable independently — you can build your own giveaway bot on top of them
 without touching the hosted service.
 
 ```
-                          ┌──────────────────┐
-                          │   pickr-engine   │
-                          │ (platform core)  │
-                          └────────┬─────────┘
-                                   │
-        ┌──────────────────────────┼──────────────────────────┐
-        │                          │                          │
-        ▼                          ▼                          ▼
-┌───────────────┐        ┌───────────────────┐      ┌──────────────────┐
-│ pickr-twitter │        │  pickr-telegram   │      │ pickr-anthropic  │
-│   (X SDK)     │        │  (Telegram SDK)   │      │  (Claude SDK)    │
-└───────┬───────┘        └─────────┬─────────┘      └─────────┬────────┘
-        │                          │                          │
-        └──────────────────────────┼──────────────────────────┘
-                                   │
-                                   ▼
-                          ┌──────────────────┐
-                          │      pickr       │
-                          │ (private server) │
-                          └──────────────────┘
+┌──────────────────┐                        ┌──────────────────┐
+│   pickr-engine   │                        │   pickr-sports   │
+│  (shared core)   │                        │   (ESPN client,  │
+│                  │                        │    standalone)   │
+└────────┬─────────┘                        └────────┬─────────┘
+         │                                           │
+         ├─────────────────┬─────────────────┐       │
+         │                 │                 │       │
+         ▼                 ▼                 ▼       │
+┌───────────────┐  ┌───────────────┐  ┌──────────────┴──┐
+│ pickr-twitter │  │ pickr-telegram│  │ pickr-anthropic │
+│   (X SDK)     │  │ (Telegram SDK)│  │  (Claude SDK)   │
+└───────┬───────┘  └───────┬───────┘  └────────┬────────┘
+        │                  │                   │
+        └──────────────────┼───────────────────┘
+                           │
+                           ▼
+                  ┌──────────────────┐
+                  │      pickr       │
+                  │ (private server) │
+                  └──────────────────┘
 ```
+
+Only the server depends on every SDK. `pickr-twitter` and `pickr-telegram` are
+self-contained platform adapters that only know about `pickr-engine`;
+`pickr-anthropic` is a server-side Claude wrapper (command parsing, deadline
+extraction, prediction scoring); and `pickr-sports` is an independent ESPN
+client used by the server to resolve accurate game-aware deadlines.
 
 ### Repos
 
 | Repo | What it is |
 |------|------------|
 | **[pickr-engine](https://github.com/winwithpickr/pickr-engine)** | Platform-agnostic core — seeded PRNG, pool pipelines, shared models, post-pick plugin contract |
-| **[pickr-twitter](https://github.com/winwithpickr/pickr-twitter)** | X/Twitter SDK — OAuth 1.0a signing, mention polling, reply formatting, natural-language command parsing |
+| **[pickr-twitter](https://github.com/winwithpickr/pickr-twitter)** | X/Twitter SDK — OAuth 1.0a signing, mention polling, reply formatting, command parsing |
 | **[pickr-telegram](https://github.com/winwithpickr/pickr-telegram)** | Telegram SDK — Bot API wrapper, Mini App HMAC auth, entry flows, HTML reply rendering |
-| **[pickr-anthropic](https://github.com/winwithpickr/pickr-anthropic)** | Claude integration — natural-language command extraction, deadline extraction with ESPN sport context, LLM-scored predictions |
+| **[pickr-anthropic](https://github.com/winwithpickr/pickr-anthropic)** | Claude integration — natural-language command extraction, deadline extraction, LLM-scored predictions |
+| **[pickr-sports](https://github.com/winwithpickr/pickr-sports)** | Sports data — `GameLookup` interface, ESPN implementation, per-league duration heuristics for prediction deadlines |
 | **pickr** | Private Ktor server on Railway that orchestrates the SDKs — hosts the live `@winwithpickr` bot |
 
 ---
